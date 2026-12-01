@@ -199,6 +199,10 @@ struct ExpandedContent: View {
             let urls = loaded.isEmpty ? fallback : loaded
             switch zone {
             case .shelf: urls.forEach { features.shelf.add($0) }
+            case .compress:
+                let photos = urls.filter(Converter.isCompressible)
+                if photos.isEmpty { features.converter.compress(urls) }   // shows why
+                else { state.compressFiles = photos }
             case .pdf: features.converter.makePDF(urls)
             case .jpg, .heic, .png:
                 if let format = zone.format { features.converter.convert(urls, to: format) }

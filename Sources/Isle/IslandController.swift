@@ -36,6 +36,8 @@ final class IslandState: ObservableObject {
     @Published var dragging = false
     @Published var dragFiles: [URL] = []
     @Published var hoveredZone: DropZone?
+    /// Photos waiting for the user to pick a size in the Compress picker.
+    @Published var compressFiles: [URL] = []
     var internalDrag = false   // a file dragged out of our own shelf
 }
 

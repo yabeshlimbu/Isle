@@ -170,6 +170,15 @@ struct ShelfPanel: View {
     @ObservedObject var state: IslandState
 
     var body: some View {
+        if !state.compressFiles.isEmpty {
+            CompressPicker(state: state, converter: converter)
+                .id(state.compressFiles)   // fresh choice for each new batch
+        } else {
+            shelfContent
+        }
+    }
+
+    private var shelfContent: some View {
         VStack(spacing: 6) {
             StatusBanner(converter: converter)
             if shelf.files.isEmpty {
@@ -198,6 +207,7 @@ struct ShelfPanel: View {
                                     Button("Convert to \(format.rawValue)") { converter.convert(shelf.files, to: format) }
                                 }
                                 Divider()
+                                Button("Compress…") { state.compressFiles = shelf.files.filter(Converter.isCompressible) }
                                 Button("Make PDF from Photos") { converter.makePDF(shelf.files) }
                             } label: {
                                 Label("Convert", systemImage: "arrow.triangle.2.circlepath")
