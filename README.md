@@ -12,7 +12,7 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 - **Calendar** — today's events.
 - **Timer** — quick countdowns with a progress ring.
 - **Clipboard** — text clipboard history (skips password managers).
-- **Shelf** — drop files on the island to hold them for later, or convert images to PDF, JPG, HEIC or PNG.
+- **Shelf** — drop files on the island to hold them for later, convert images to PDF, JPG, HEIC or PNG, or **compress** them — drop photos on *Compress* and pick a size: **Same look** gives the smallest file with no visible change (PNGs stay pixel-identical), or choose a max size (presets or a slider) and Isle finds the highest quality that fits, lowering resolution only when that measurably looks better than squeezing the full-size photo. Colour profile and metadata are kept, and the original is never touched.
 - **Notes** — a quick scratchpad.
 - **Camera** — a mirror to check how you look before a call.
 - **Keep awake** — stop your Mac from sleeping while the cup icon is on.
