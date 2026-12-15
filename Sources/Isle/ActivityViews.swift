@@ -29,7 +29,7 @@ struct ActivityCircles: View {
         switch kind {
         case .keepAwake: KeepAwakeCircle()
         case .meeting: MeetingCircle(activities: features.activities)
-        case .timer: TimerCircle(timer: features.timer)
+        case .timer: TimerCircle(timer: features.timer, pomodoro: features.pomodoro)
         case .download: DownloadCircle(downloads: features.downloads)
         }
     }
@@ -91,21 +91,30 @@ private struct MeetingCircle: View {
     }
 }
 
+/// Orange while paused, red while focusing, green for breaks and plain timers.
+private func timerColor(_ timer: TimerModel, _ pomodoro: PomodoroModel) -> Color {
+    if !timer.isRunning { return .orange }
+    return pomodoro.phase == .focus ? .red : .green
+}
+
 private struct TimerCircle: View {
     @ObservedObject var timer: TimerModel
+    @ObservedObject var pomodoro: PomodoroModel
 
     var body: some View {
+        let name = pomodoro.phase?.title ?? "Timer"
         TimelineView(.periodic(from: .now, by: 0.5)) { context in
             let left = timer.remaining(at: context.date)
             ZStack {
-                Ring(fraction: timer.fractionLeft(at: context.date), color: timer.isRunning ? .green : .orange)
+                Ring(fraction: timer.fractionLeft(at: context.date), color: timerColor(timer, pomodoro))
                 Text(TimerModel.short(left))
                     .font(.system(size: 8.5, weight: .bold))
                     .monospacedDigit()
                     .minimumScaleFactor(0.6)
                     .foregroundStyle(timer.isRunning ? Color.white : Color.orange)
             }
-            .help(timer.isRunning ? "Timer · \(TimerModel.format(left)) left" : "Timer paused")
+            .help(timer.isRunning ? "\(name) · \(TimerModel.format(left)) left"
+                  : pomodoro.isWaiting ? "Ready to focus · click to open" : "\(name) paused")
         }
     }
 }
@@ -178,6 +187,8 @@ struct BannerView: View {
 
 struct TimerPanel: View {
     @ObservedObject var timer: TimerModel
+    @ObservedObject var pomodoro: PomodoroModel
+    @ObservedObject private var settings = Settings.shared
     private let presets: [Int] = [1, 3, 5, 10, 15, 25, 30, 60]
 
     var body: some View {
@@ -185,48 +196,98 @@ struct TimerPanel: View {
             HStack(spacing: 24) {
                 TimelineView(.periodic(from: .now, by: 0.25)) { context in
                     ZStack {
-                        Ring(fraction: timer.fractionLeft(at: context.date), color: timer.isRunning ? .green : .orange)
+                        Ring(fraction: timer.fractionLeft(at: context.date), color: timerColor(timer, pomodoro))
                             .frame(width: 76, height: 76)
                         Text(TimerModel.format(timer.remaining(at: context.date)))
                             .font(.system(size: 17, weight: .semibold))
                             .monospacedDigit()
                     }
                 }
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        if timer.isRunning {
-                            PillButton(title: "Pause", symbol: "pause.fill") { timer.pause() }
-                        } else {
-                            PillButton(title: "Resume", symbol: "play.fill") { timer.resume() }
-                        }
-                        PillButton(title: "Cancel", symbol: "xmark") { timer.cancel() }
-                    }
-                    HStack(spacing: 8) {
-                        PillButton(title: "+1 min") { timer.add(60) }
-                        PillButton(title: "+5 min") { timer.add(300) }
-                    }
+                if let phase = pomodoro.phase {
+                    pomodoroControls(phase)
+                } else {
+                    timerControls
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            VStack(spacing: 10) {
-                Text("Start a timer")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 8), count: 4), spacing: 8) {
-                    ForEach(presets, id: \.self) { m in
-                        Button { timer.start(TimeInterval(m * 60)) } label: {
-                            Text(m == 60 ? "1 hr" : "\(m) min")
-                                .font(.system(size: 11, weight: .semibold))
-                                .frame(width: 64, height: 26)
-                                .background(Capsule().fill(Color.white.opacity(0.14)))
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(PressStyle())
-                    }
-                }
+            HStack(spacing: 24) {
+                presetGrid
+                Separator()
+                pomodoroStart
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    private var timerControls: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if timer.isRunning {
+                    PillButton(title: "Pause", symbol: "pause.fill") { timer.pause() }
+                } else {
+                    PillButton(title: "Resume", symbol: "play.fill") { timer.resume() }
+                }
+                PillButton(title: "Cancel", symbol: "xmark") { timer.cancel() }
+            }
+            HStack(spacing: 8) {
+                PillButton(title: "+1 min") { timer.add(60) }
+                PillButton(title: "+5 min") { timer.add(300) }
+            }
+        }
+    }
+
+    private func pomodoroControls(_ phase: PomodoroModel.Phase) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(pomodoro.isWaiting ? "Ready to focus?" : phase.title)
+                    .font(.system(size: 14, weight: .semibold))
+                Text("Session \(pomodoro.round) of \(settings.pomodoroRounds)")
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 8) {
+                if timer.isRunning {
+                    PillButton(title: "Pause", symbol: "pause.fill") { timer.pause() }
+                } else {
+                    PillButton(title: pomodoro.isWaiting ? "Start" : "Resume", symbol: "play.fill") { pomodoro.resume() }
+                }
+                PillButton(title: phase == .focus ? "Skip to break" : "Skip break", symbol: "forward.fill") { pomodoro.skip() }
+                PillButton(title: "End", symbol: "xmark") { pomodoro.stop() }
+            }
+        }
+    }
+
+    private var presetGrid: some View {
+        VStack(spacing: 10) {
+            Text("Start a timer")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(64), spacing: 8), count: 4), spacing: 8) {
+                ForEach(presets, id: \.self) { m in
+                    Button { timer.start(TimeInterval(m * 60)) } label: {
+                        Text(m == 60 ? "1 hr" : "\(m) min")
+                            .font(.system(size: 11, weight: .semibold))
+                            .frame(width: 64, height: 26)
+                            .background(Capsule().fill(Color.white.opacity(0.14)))
+                            .contentShape(Capsule())
+                    }
+                    .buttonStyle(PressStyle())
+                }
+            }
+        }
+        .frame(width: 280)
+    }
+
+    private var pomodoroStart: some View {
+        VStack(spacing: 10) {
+            Text("Pomodoro")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+            Text("\(settings.pomodoroFocus) min focus · \(settings.pomodoroShortBreak) min break")
+                .font(.system(size: 12, weight: .medium))
+            PillButton(title: "Start focus", symbol: "play.fill") { pomodoro.start() }
+        }
+        .frame(width: 190)
     }
 }

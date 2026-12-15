@@ -3,12 +3,13 @@ import SwiftUI
 
 /// Actions offered while files are being dragged over the notch.
 enum DropZone: String, CaseIterable, Identifiable {
-    case shelf, jpg, heic, png, pdf
+    case shelf, compress, jpg, heic, png, pdf
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .shelf: return "Shelf"
+        case .compress: return "Compress"
         case .jpg: return "To JPG"
         case .heic: return "To HEIC"
         case .png: return "To PNG"
@@ -18,6 +19,7 @@ enum DropZone: String, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .shelf: return "Keep for later"
+        case .compress: return "Pick a size"
         case .jpg: return "Works everywhere"
         case .heic: return "Smaller files"
         case .png: return "No quality loss"
@@ -27,6 +29,7 @@ enum DropZone: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .shelf: return "tray.and.arrow.down.fill"
+        case .compress: return "arrow.down.right.and.arrow.up.left"
         case .jpg, .heic, .png: return "arrow.triangle.2.circlepath"
         case .pdf: return "doc.richtext.fill"
         }
@@ -45,7 +48,9 @@ enum DropZone: String, CaseIterable, Identifiable {
         let images = files.filter(Converter.isImage)
         guard !images.isEmpty else { return [.shelf] }
         let formats = Set(images.map(ImageFormat.of))
+        let compressible = images.contains { ImageFormat.of($0) != nil }
         return allCases.filter { zone in
+            if zone == .compress { return compressible }
             guard let f = zone.format else { return true }
             return !(formats.count == 1 && formats.first == f)   // hide "To JPG" if they're all JPGs
         }
