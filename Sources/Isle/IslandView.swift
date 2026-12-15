@@ -185,7 +185,7 @@ struct ExpandedContent: View {
         switch state.tab {
         case .home: HomeTab(features: features)
         case .calendar: CalendarPanel(model: features.calendar)
-        case .timer: TimerPanel(timer: features.timer)
+        case .timer: TimerPanel(timer: features.timer, pomodoro: features.pomodoro)
         case .clipboard: ClipboardPanel(model: features.clipboard)
         case .shelf: ShelfPanel(shelf: features.shelf, converter: features.converter, state: state)
         case .notes: NotesPanel(notes: features.notes)
@@ -199,6 +199,10 @@ struct ExpandedContent: View {
             let urls = loaded.isEmpty ? fallback : loaded
             switch zone {
             case .shelf: urls.forEach { features.shelf.add($0) }
+            case .compress:
+                let photos = urls.filter(Converter.isCompressible)
+                if photos.isEmpty { features.converter.compress(urls) }   // shows why
+                else { state.compressFiles = photos }
             case .pdf: features.converter.makePDF(urls)
             case .jpg, .heic, .png:
                 if let format = zone.format { features.converter.convert(urls, to: format) }

@@ -34,14 +34,14 @@ final class Converter: ObservableObject {
         case failed(String)
     }
 
-    @Published private(set) var status: Status?
+    @Published var status: Status?
     var onOutputs: (([URL]) -> Void)?
     var onFinish: (() -> Void)?
 
-    private let queue = DispatchQueue(label: "isle.convert", qos: .userInitiated)
+    let queue = DispatchQueue(label: "isle.convert", qos: .userInitiated)
 
     /// Fallback location when we can't write next to the original.
-    private static let fallbackFolder: URL = {
+    static let fallbackFolder: URL = {
         let url = FileManager.default.homeDirectoryForCurrentUser
             .appendingPathComponent("Pictures/Isle", isDirectory: true)
         try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
@@ -99,7 +99,7 @@ final class Converter: ObservableObject {
         return nil
     }
 
-    private static func hasAlpha(_ image: CGImage) -> Bool {
+    static func hasAlpha(_ image: CGImage) -> Bool {
         switch image.alphaInfo {
         case .none, .noneSkipFirst, .noneSkipLast: return false
         default: return true
@@ -169,7 +169,7 @@ final class Converter: ObservableObject {
 
     // MARK: Helpers
 
-    private func finish(_ result: Status) {
+    func finish(_ result: Status) {
         status = result
         if case .done(_, let urls) = result { onOutputs?(urls) }
         onFinish?()
@@ -180,7 +180,7 @@ final class Converter: ObservableObject {
     }
 
     /// "Photo.jpg", or "Photo 2.jpg" if that already exists.
-    private static func uniqueURL(in folder: URL, name: String, ext: String) -> URL {
+    static func uniqueURL(in folder: URL, name: String, ext: String) -> URL {
         var candidate = folder.appendingPathComponent(name).appendingPathExtension(ext)
         var n = 2
         while FileManager.default.fileExists(atPath: candidate.path) {
