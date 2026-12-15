@@ -22,11 +22,33 @@ final class Settings: ObservableObject {
         didSet { UserDefaults.standard.set(showInFullscreen, forKey: "showInFullscreen") }
     }
 
+    // Pomodoro (lengths in minutes)
+    @Published var pomodoroFocus: Int {
+        didSet { UserDefaults.standard.set(pomodoroFocus, forKey: "pomodoroFocus") }
+    }
+    @Published var pomodoroShortBreak: Int {
+        didSet { UserDefaults.standard.set(pomodoroShortBreak, forKey: "pomodoroShortBreak") }
+    }
+    @Published var pomodoroLongBreak: Int {
+        didSet { UserDefaults.standard.set(pomodoroLongBreak, forKey: "pomodoroLongBreak") }
+    }
+    @Published var pomodoroRounds: Int {
+        didSet { UserDefaults.standard.set(pomodoroRounds, forKey: "pomodoroRounds") }
+    }
+    @Published var pomodoroAutoFocus: Bool {
+        didSet { UserDefaults.standard.set(pomodoroAutoFocus, forKey: "pomodoroAutoFocus") }
+    }
+
     private init() {
         let d = UserDefaults.standard
         clipboardLimit = d.object(forKey: "clipboardLimit") as? Int ?? 30
         clipboardPersist = d.object(forKey: "clipboardPersist") as? Bool ?? true
         showInFullscreen = d.object(forKey: "showInFullscreen") as? Bool ?? false
+        pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
+        pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
+        pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15
+        pomodoroRounds = d.object(forKey: "pomodoroRounds") as? Int ?? 4
+        pomodoroAutoFocus = d.object(forKey: "pomodoroAutoFocus") as? Bool ?? false
     }
 }
 
@@ -62,6 +84,8 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsTab(settings: settings)
                 .tabItem { Label("General", systemImage: "gear") }
+            PomodoroSettingsTab(settings: settings)
+                .tabItem { Label("Pomodoro", systemImage: "timer") }
             ClipboardSettingsTab(settings: settings)
                 .tabItem { Label("Clipboard", systemImage: "doc.on.clipboard") }
             ShortcutsSettingsTab()
@@ -87,6 +111,29 @@ struct GeneralSettingsTab: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Credits").font(.headline)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+struct PomodoroSettingsTab: View {
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        Form {
+            Section {
+                Stepper("Focus: \(settings.pomodoroFocus) min", value: $settings.pomodoroFocus, in: 5...120, step: 5)
+                Stepper("Short break: \(settings.pomodoroShortBreak) min", value: $settings.pomodoroShortBreak, in: 1...30)
+                Stepper("Long break: \(settings.pomodoroLongBreak) min", value: $settings.pomodoroLongBreak, in: 5...60, step: 5)
+                Stepper("Long break after \(settings.pomodoroRounds) sessions", value: $settings.pomodoroRounds, in: 2...8)
+                Toggle("Start focus automatically after a break", isOn: $settings.pomodoroAutoFocus)
+            } header: {
+                Text("Pomodoro").font(.headline)
+            } footer: {
+                Text("New lengths apply from the next session or break.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

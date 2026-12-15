@@ -185,7 +185,7 @@ struct ExpandedContent: View {
         switch state.tab {
         case .home: HomeTab(features: features)
         case .calendar: CalendarPanel(model: features.calendar)
-        case .timer: TimerPanel(timer: features.timer)
+        case .timer: TimerPanel(timer: features.timer, pomodoro: features.pomodoro)
         case .clipboard: ClipboardPanel(model: features.clipboard)
         case .shelf: ShelfPanel(shelf: features.shelf, converter: features.converter, state: state)
         case .notes: NotesPanel(notes: features.notes)

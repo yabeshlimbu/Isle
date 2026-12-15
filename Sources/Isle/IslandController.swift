@@ -127,6 +127,10 @@ final class IslandController {
             banner.onClick?()
         }
         features.timer.onFinish = { [weak self] total in
+            if self?.features.pomodoro.isActive == true {
+                self?.pomodoroPhaseFinished()
+                return
+            }
             let minutes = Int((total / 60).rounded())
             let length = minutes >= 1 ? "\(minutes)-minute " : ""
             self?.showBanner(Banner(title: "Time's up", body: "Your \(length)timer has finished.",
@@ -379,6 +383,25 @@ final class IslandController {
         bannerHovered = false
         withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) { state.banner = nil }
         mouseMoved()
+    }
+
+    private func pomodoroPhaseFinished() {
+        let pomodoro = features.pomodoro
+        pomodoro.phaseFinished()
+        guard let phase = pomodoro.phase else { return }
+        let banner: Banner
+        if phase == .focus {
+            let session = "session \(pomodoro.round) of \(pomodoro.rounds)"
+            banner = Banner(title: "Break's over",
+                            body: pomodoro.isWaiting ? "Click to start focus \(session)." : "Focus \(session) has started.",
+                            appBundleID: nil, symbol: "brain.head.profile",
+                            onClick: { if pomodoro.isWaiting { pomodoro.resume() } })
+        } else {
+            banner = Banner(title: "Focus session done",
+                            body: "Take a \(pomodoro.minutes(phase))-minute break.",
+                            appBundleID: nil, symbol: "cup.and.saucer.fill", onClick: nil)
+        }
+        showBanner(banner, seconds: 8)
     }
 
     private func openActivity(_ kind: ActivityKind) {
