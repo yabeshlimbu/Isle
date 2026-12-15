@@ -18,10 +18,12 @@ final class Features {
     let camera = CameraMirror()
     let converter = Converter()
     let timer = TimerModel()
+    let pomodoro: PomodoroModel
     let downloads = DownloadMonitor()
     let activities: ActivityCenter
 
     init() {
+        pomodoro = PomodoroModel(timer: timer)
         activities = ActivityCenter(keepAwake: keepAwake, timer: timer, downloads: downloads, calendar: calendar)
         converter.onOutputs = { [weak shelf] urls in urls.forEach { shelf?.add($0) } }
     }
