@@ -32,6 +32,9 @@ final class Settings: ObservableObject {
     }
 
     // Glows & reminders
+    @Published var hourChime: Bool {
+        didSet { UserDefaults.standard.set(hourChime, forKey: "hourChime") }
+    }
     @Published var eyeRest: Bool {
         didSet { UserDefaults.standard.set(eyeRest, forKey: "eyeRest") }
     }
@@ -73,6 +76,7 @@ final class Settings: ObservableObject {
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         // Glows & reminders defaults
+        hourChime = d.object(forKey: "hourChime") as? Bool ?? false
         eyeRest = d.object(forKey: "eyeRest") as? Bool ?? false
         scrollVolume = d.object(forKey: "scrollVolume") as? Bool ?? false
         copyBlink = d.object(forKey: "copyBlink") as? Bool ?? false
@@ -167,6 +171,7 @@ struct GlowsSettingsTab: View {
                 Toggle("Blink the notch when you copy text", isOn: $settings.copyBlink)
                 Toggle("Scroll on the top bar or Home to change the volume", isOn: $settings.scrollVolume)
                 Toggle("Remind me to rest my eyes every 20 minutes", isOn: $settings.eyeRest)
+                Toggle("Show the time on the hour (silent)", isOn: $settings.hourChime)
             } header: {
                 Text("Glows & reminders").font(.headline)
             }

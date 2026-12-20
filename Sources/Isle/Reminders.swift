@@ -6,6 +6,7 @@ import SwiftUI
 final class ReminderModel: ObservableObject {
     enum Note: Equatable {
         case eyeRest
+        case time(String)
     }
 
     @Published private(set) var note: Note?
@@ -13,6 +14,7 @@ final class ReminderModel: ObservableObject {
     private static let tickSeconds = 5.0
     private let settings: Settings
     private var work = ScreenTime()
+    private var lastHour = Calendar.current.component(.hour, from: Date())
     private var clearWork: DispatchWorkItem?
     private var timer: Timer?
 
@@ -28,6 +30,13 @@ final class ReminderModel: ObservableObject {
     }
 
     private func tick() {
+        let now = Date()
+        let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
+        if let hour = parts.hour, hour != lastHour {
+            lastHour = hour
+            // Only near the top of the hour, so waking the Mac later doesn't chime late.
+            if settings.hourChime, parts.minute == 0 { show(.time(now.formatted(date: .omitted, time: .shortened)), for: 4) }
+        }
         if settings.eyeRest {
             if work.add(Self.tickSeconds, idle: Self.idleSeconds()) { show(.eyeRest, for: 20) }
         } else {
@@ -71,6 +80,8 @@ struct ReminderLine: View {
     var body: some View {
         Group {
             switch note {
+            case .time(let text):
+                Text(text).font(.system(size: 13, weight: .medium)).monospacedDigit()
             case .eyeRest:
                 HStack(spacing: 14) {
                     Circle().frame(width: 7, height: 7)
