@@ -140,6 +140,7 @@ struct CollapsedContent: View {
                 if let img = music.artwork {
                     Image(nsImage: img)
                         .resizable()
+                        .interpolation(.high)
                         .aspectRatio(contentMode: .fill)
                         .frame(width: 16, height: 16)
                         .clipShape(RoundedRectangle(cornerRadius: 3))
@@ -347,8 +348,7 @@ struct MusicPanel: View {
                     .onTapGesture { music.openApp() }
                     .help("Click to open app")
 
-                    ProgressBar(fraction: t.duration > 0 ? min(t.position / t.duration, 1) : 0)
-                        .padding(.top, 2)
+                    SeekBar(position: t.position, duration: t.duration) { music.seek(toFraction: $0) }
                     HStack(spacing: 20) {
                         IconButton(symbol: "backward.fill") { music.previous() }
                         IconButton(symbol: t.playing ? "pause.fill" : "play.fill", size: 18) { music.playPause() }
@@ -386,6 +386,7 @@ struct MediaArtworkView: View {
             if let img = artwork {
                 Image(nsImage: img)
                     .resizable()
+                    .interpolation(.high)
                     .aspectRatio(contentMode: .fill)
                     .frame(width: 48, height: 48)
                     .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -393,12 +394,6 @@ struct MediaArtworkView: View {
                         RoundedRectangle(cornerRadius: 8)
                             .strokeBorder(Color.white.opacity(0.15), lineWidth: 0.5)
                     )
-                if !track.bundleID.isEmpty {
-                    AppIcon(bundleID: track.bundleID)
-                        .frame(width: 16, height: 16)
-                        .background(Circle().fill(Color.black.opacity(0.85)))
-                        .offset(x: 3, y: 3)
-                }
             } else if !track.bundleID.isEmpty {
                 AppIcon(bundleID: track.bundleID)
                     .frame(width: 48, height: 48)
@@ -439,17 +434,45 @@ struct PressStyle: ButtonStyle {
     }
 }
 
-struct ProgressBar: View {
-    let fraction: Double
+/// Song progress that can be clicked or dragged to jump to another point.
+struct SeekBar: View {
+    let position: Double
+    let duration: Double
+    let onSeek: (Double) -> Void
+
+    @State private var dragFraction: Double?
+    @State private var hovering = false
+
+    private var fraction: Double {
+        let f = dragFraction ?? (duration > 0 ? position / duration : 0)
+        return f.isFinite ? max(0, min(f, 1)) : 0
+    }
+
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.18))
-                Capsule().fill(.white).frame(width: geo.size.width * (fraction.isFinite ? max(0, min(fraction, 1)) : 0))
+                Capsule().fill(.white).frame(width: geo.size.width * fraction)
             }
+            .frame(height: hovering || dragFraction != nil ? 6 : 3)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())   // the whole row is clickable, not just the thin line
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { dragFraction = max(0, min($0.location.x / max(geo.size.width, 1), 1)) }
+                    .onEnded {
+                        onSeek(max(0, min($0.location.x / max(geo.size.width, 1), 1)))
+                        dragFraction = nil
+                    }
+            )
         }
-        .frame(height: 3)
-        .animation(.linear(duration: 1), value: fraction)
+        .frame(height: 13)
+        .padding(.vertical, -4)   // bigger click area without changing the layout
+        .padding(.top, 1)
+        .onHover { hovering = $0 }
+        .animation(.easeOut(duration: 0.12), value: hovering)
+        .allowsHitTesting(duration > 0)
+        .help("Click or drag to skip to another part of the song")
     }
 }
 

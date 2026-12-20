@@ -20,6 +20,8 @@ final class MediaRemoteBridge {
     private var getNowPlayingPID: (@convention(c) (DispatchQueue, @escaping MRPIDBlock) -> Void)?
     private var sendCommand: (@convention(c) (Int32, AnyObject?) -> Bool)?
 
+    private var setElapsedTime: (@convention(c) (Double) -> Void)?
+
     private(set) var isAvailable = false
 
     init() {
@@ -37,6 +39,10 @@ final class MediaRemoteBridge {
             sendCommand = unsafeBitCast(ptr, to: (@convention(c) (Int32, AnyObject?) -> Bool).self)
         }
 
+        if let ptr = CFBundleGetFunctionPointerForName(bundle, "MRMediaRemoteSetElapsedTime" as CFString) {
+            setElapsedTime = unsafeBitCast(ptr, to: (@convention(c) (Double) -> Void).self)
+        }
+
         isAvailable = (getNowPlayingInfo != nil && sendCommand != nil)
     }
 
@@ -44,6 +50,8 @@ final class MediaRemoteBridge {
     func send(_ command: Command) -> Bool {
         sendCommand?(command.rawValue, nil) ?? false
     }
+
+    func seek(to seconds: Double) { setElapsedTime?(seconds) }
 
     struct MediaInfo {
         let pid: pid_t
