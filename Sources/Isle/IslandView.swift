@@ -181,6 +181,7 @@ struct IslandView: View {
         .animation(.easeOut(duration: 0.15), value: state.tab)
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
+        .colorMultiply(reminders.night ? Color(red: 0.9, green: 0.74, blue: 0.56) : .white)
     }
 }
 
