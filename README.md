@@ -6,16 +6,9 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 
 ## Features
 
-- **Home** — a motivational quote that changes every 5 minutes, what's playing (Spotify, Apple Music, Safari, YouTube and more) with playback controls, and CPU / GPU usage, temperature and memory pressure. The island always opens on Home.
+- **Home** — a motivational quote that changes every 5 minutes, what's playing (Spotify, Apple Music, Safari, YouTube and more) with playback controls and a progress bar you can click or drag to jump within the song, and CPU / GPU usage, temperature and memory pressure. The island always opens on Home.
 - **Lyrics** — the current line of the song under the notch, for Music and Spotify. Off by default; turn it on with the speech-bubble button next to the song on Home.
 - **Heat tint** — the notch's edge glows orange, then red, while your Mac stays hot. Off by default; turn it on in Settings → General.
-- **Charge sweep** — plug in and a green line runs around the notch to your battery level. Off by default, like the other glows and reminders (Settings → Glows & reminders).
-- **Low battery ember** — a small red dot pulses beside the notch below 15%.
-- **Copy blink** — the notch's edge flashes white when you copy text (never for password managers).
-- **Scroll for volume** — scroll on the open island's top bar or Home tab.
-- **Eye rest** — after 20 minutes at the Mac, two dots appear under the notch for 20 seconds.
-- **Hour chime** — on the hour, the notch dips and shows the time, with no sound.
-- **Night mode** — from 9 PM to 7 AM the island turns warm and dim.
 - **Nepali date** — today's Bikram Sambat date (e.g. मंसिर ६) in the menu bar; click it for the weekday and full date.
 - **Activity circles** — keep awake, a timer, downloads in progress and your next meeting each get a small circle beside the notch, so the notch itself keeps your music. Click a circle to open it.
 - **Calendar** — today's events.
@@ -26,6 +19,18 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 - **Notes** — a quick scratchpad.
 - **Camera** — a mirror to check how you look before a call.
 - **Keep awake** — stop your Mac from sleeping while the cup icon is on.
+
+### Glows & reminders
+
+Small, quiet signals around the notch. They're all off until you turn them on: click the gear in the island, then open **Glows & reminders**.
+
+- **Charge sweep** — plug in and a green line runs around the notch to your battery level.
+- **Low battery ember** — a small red dot pulses beside the notch when the battery is below 15% and not charging.
+- **Copy blink** — the notch's edge flashes white when you copy text (never for password managers).
+- **Scroll for volume** — scroll on the open island's top bar or Home tab. Needs an output whose volume the Mac can control.
+- **Eye rest** — after 20 minutes of using the Mac, two dots appear under the notch for 20 seconds: time to look away.
+- **Hour chime** — on the hour, the notch dips and shows the time, with no sound.
+- **Night mode** — from 9 PM to 7 AM the island turns warm and dim.
 
 ## Requirements
 
