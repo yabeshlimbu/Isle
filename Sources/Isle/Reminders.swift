@@ -10,6 +10,9 @@ final class ReminderModel: ObservableObject {
     }
 
     @Published private(set) var note: Note?
+    @Published private(set) var night = false
+
+    private var cancellables = Set<AnyCancellable>()
 
     private static let tickSeconds = 5.0
     private let settings: Settings
@@ -20,6 +23,9 @@ final class ReminderModel: ObservableObject {
 
     init(settings: Settings = .shared) {
         self.settings = settings
+        // Apply the switch right away rather than at the next tick.
+        settings.$nightMode.sink { [weak self] on in self?.updateNight(enabled: on, at: Date()) }
+            .store(in: &cancellables)
     }
 
     func start() {
@@ -31,6 +37,7 @@ final class ReminderModel: ObservableObject {
 
     private func tick() {
         let now = Date()
+        updateNight(enabled: settings.nightMode, at: now)
         let parts = Calendar.current.dateComponents([.hour, .minute], from: now)
         if let hour = parts.hour, hour != lastHour {
             lastHour = hour
@@ -42,6 +49,13 @@ final class ReminderModel: ObservableObject {
         } else {
             work = ScreenTime()
         }
+    }
+
+    static func isNight(hour: Int) -> Bool { hour >= 21 || hour < 7 }
+
+    private func updateNight(enabled: Bool, at date: Date) {
+        let new = enabled && Self.isNight(hour: Calendar.current.component(.hour, from: date))
+        if new != night { night = new }
     }
 
     /// Time since the last key press or pointer movement. Needs no permission.

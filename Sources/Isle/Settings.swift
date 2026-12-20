@@ -32,6 +32,9 @@ final class Settings: ObservableObject {
     }
 
     // Glows & reminders
+    @Published var nightMode: Bool {
+        didSet { UserDefaults.standard.set(nightMode, forKey: "nightMode") }
+    }
     @Published var hourChime: Bool {
         didSet { UserDefaults.standard.set(hourChime, forKey: "hourChime") }
     }
@@ -76,6 +79,7 @@ final class Settings: ObservableObject {
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         // Glows & reminders defaults
+        nightMode = d.object(forKey: "nightMode") as? Bool ?? false
         hourChime = d.object(forKey: "hourChime") as? Bool ?? false
         eyeRest = d.object(forKey: "eyeRest") as? Bool ?? false
         scrollVolume = d.object(forKey: "scrollVolume") as? Bool ?? false
@@ -172,6 +176,7 @@ struct GlowsSettingsTab: View {
                 Toggle("Scroll on the top bar or Home to change the volume", isOn: $settings.scrollVolume)
                 Toggle("Remind me to rest my eyes every 20 minutes", isOn: $settings.eyeRest)
                 Toggle("Show the time on the hour (silent)", isOn: $settings.hourChime)
+                Toggle("Warm and dim the island from 9 PM to 7 AM", isOn: $settings.nightMode)
             } header: {
                 Text("Glows & reminders").font(.headline)
             }
