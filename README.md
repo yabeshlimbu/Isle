@@ -36,7 +36,7 @@ Small, quiet signals around the notch. They're all off until you turn them on: c
 
 - macOS 14 or later
 - A Mac with a notch works best; on other Macs the island sits at the top of the screen.
-- Temperatures need Apple Silicon.
+- An Apple Silicon Mac (M1 or later) for the download. On an Intel Mac you'd have to [build it yourself](#build-it-yourself), which isn't tested, and temperatures won't show.
 
 ## Install
 
