@@ -40,18 +40,9 @@ struct HeatEdge: View {
     let shape: NotchShape
     let tint: HeatModel.Tint
 
-    private struct Edge: Shape {
-        var notch: NotchShape
-        var animatableData: CGFloat {
-            get { notch.animatableData }
-            set { notch.animatableData = newValue }
-        }
-        func path(in rect: CGRect) -> Path { notch.edge(in: rect) }
-    }
-
     var body: some View {
         let color = tint.hot ? Color(red: 1, green: 0.35, blue: 0.32) : Color(red: 1, green: 0.62, blue: 0.27)
-        Edge(notch: shape)
+        NotchEdge(notch: shape)
             .stroke(color, lineWidth: 3)
             .shadow(color: color.opacity(0.6), radius: 4)
             .opacity(tint.strength)
@@ -67,6 +58,7 @@ struct IslandView: View {
     @ObservedObject private var music: NowPlaying
     @ObservedObject private var lyrics: LyricsModel
     @ObservedObject private var heat: HeatModel
+    @ObservedObject private var edge: EdgeModel
     @ObservedObject private var activities: ActivityCenter
 
     init(state: IslandState, features: Features) {
@@ -75,6 +67,7 @@ struct IslandView: View {
         _music = ObservedObject(wrappedValue: features.music)
         _lyrics = ObservedObject(wrappedValue: features.lyrics)
         _heat = ObservedObject(wrappedValue: features.heat)
+        _edge = ObservedObject(wrappedValue: features.edge)
         _activities = ObservedObject(wrappedValue: features.activities)
     }
 
@@ -125,7 +118,14 @@ struct IslandView: View {
             )
             .shadow(color: .black.opacity(state.expanded || showBanner ? 0.4 : 0), radius: 14, y: 6)
             .overlay {
-                if !state.expanded { HeatEdge(shape: shape, tint: heat.tint).transition(.opacity) }
+                if !state.expanded {
+                    // A short signal takes over from the heat tint, so only one edge effect shows.
+                    if let flash = edge.flash {
+                        FlashEdge(shape: shape, flash: flash).id(flash).transition(.opacity)
+                    } else {
+                        HeatEdge(shape: shape, tint: heat.tint).transition(.opacity)
+                    }
+                }
             }
             // Activity circles ride beside the notch, so the notch keeps the music.
             .overlay(alignment: .topLeading) {
@@ -146,6 +146,7 @@ struct IslandView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: live)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: showLyric)
+        .animation(.easeOut(duration: 0.3), value: edge.flash)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: state.banner)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.left)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.right)

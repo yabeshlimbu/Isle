@@ -31,6 +31,11 @@ final class Settings: ObservableObject {
         didSet { UserDefaults.standard.set(showLyrics, forKey: "showLyrics") }
     }
 
+    // Glows & reminders
+    @Published var chargeSweep: Bool {
+        didSet { UserDefaults.standard.set(chargeSweep, forKey: "chargeSweep") }
+    }
+
     // Pomodoro (lengths in minutes)
     @Published var pomodoroFocus: Int {
         didSet { UserDefaults.standard.set(pomodoroFocus, forKey: "pomodoroFocus") }
@@ -55,6 +60,8 @@ final class Settings: ObservableObject {
         showInFullscreen = d.object(forKey: "showInFullscreen") as? Bool ?? false
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
+        // Glows & reminders defaults
+        chargeSweep = d.object(forKey: "chargeSweep") as? Bool ?? false
         pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
         pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
         pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15
@@ -79,7 +86,7 @@ final class SettingsWindowController {
         let w = NSWindow(contentViewController: host)
         w.title = "Isle Settings"
         w.styleMask = [.titled, .closable]
-        w.setContentSize(NSSize(width: 400, height: 420))
+        w.setContentSize(NSSize(width: 500, height: 420))
         w.center()
         w.isReleasedWhenClosed = false
         w.makeKeyAndOrderFront(nil)
@@ -95,6 +102,8 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsTab(settings: settings)
                 .tabItem { Label("General", systemImage: "gear") }
+            GlowsSettingsTab(settings: settings)
+                .tabItem { Label("Glows & reminders", systemImage: "sparkles") }
             PomodoroSettingsTab(settings: settings)
                 .tabItem { Label("Pomodoro", systemImage: "timer") }
             ClipboardSettingsTab(settings: settings)
@@ -103,7 +112,7 @@ struct SettingsView: View {
                 .tabItem { Label("Shortcuts", systemImage: "keyboard") }
         }
         .padding(20)
-        .frame(width: 400, height: 420)
+        .frame(width: 500, height: 420)
     }
 }
 
@@ -125,6 +134,21 @@ struct GeneralSettingsTab: View {
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Credits").font(.headline)
+            }
+        }
+        .formStyle(.grouped)
+    }
+}
+
+struct GlowsSettingsTab: View {
+    @ObservedObject var settings: Settings
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Sweep the notch when you plug in", isOn: $settings.chargeSweep)
+            } header: {
+                Text("Glows & reminders").font(.headline)
             }
         }
         .formStyle(.grouped)
