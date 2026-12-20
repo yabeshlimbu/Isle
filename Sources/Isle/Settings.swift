@@ -22,6 +22,10 @@ final class Settings: ObservableObject {
         didSet { UserDefaults.standard.set(showInFullscreen, forKey: "showInFullscreen") }
     }
 
+    @Published var showHeatTint: Bool {
+        didSet { UserDefaults.standard.set(showHeatTint, forKey: "showHeatTint") }
+    }
+
     // Music
     @Published var showLyrics: Bool {
         didSet { UserDefaults.standard.set(showLyrics, forKey: "showLyrics") }
@@ -49,6 +53,7 @@ final class Settings: ObservableObject {
         clipboardLimit = d.object(forKey: "clipboardLimit") as? Int ?? 30
         clipboardPersist = d.object(forKey: "clipboardPersist") as? Bool ?? true
         showInFullscreen = d.object(forKey: "showInFullscreen") as? Bool ?? false
+        showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
         pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
@@ -109,6 +114,7 @@ struct GeneralSettingsTab: View {
         Form {
             Section {
                 Toggle("Show island in fullscreen apps", isOn: $settings.showInFullscreen)
+                Toggle("Tint the notch when your Mac runs hot", isOn: $settings.showHeatTint)
             } header: {
                 Text("Appearance").font(.headline)
             }

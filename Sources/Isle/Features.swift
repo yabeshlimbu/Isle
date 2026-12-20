@@ -9,6 +9,7 @@ final class Features {
     let music = NowPlaying()
     let lyrics: LyricsModel
     let stats = SystemStats()
+    let heat: HeatModel
     let quotes = QuoteModel()
     let battery = BatteryMonitor()
     let calendar = CalendarModel()
@@ -25,6 +26,7 @@ final class Features {
 
     init() {
         lyrics = LyricsModel(music: music)
+        heat = HeatModel(stats: stats)
         pomodoro = PomodoroModel(timer: timer)
         activities = ActivityCenter(keepAwake: keepAwake, timer: timer, downloads: downloads, calendar: calendar)
         converter.onOutputs = { [weak shelf] urls in urls.forEach { shelf?.add($0) } }

@@ -13,6 +13,13 @@ struct NotchShape: Shape {
     }
 
     func path(in rect: CGRect) -> Path {
+        var p = edge(in: rect)
+        p.closeSubpath()
+        return p
+    }
+
+    /// The outline without the top side, which touches the edge of the screen.
+    func edge(in rect: CGRect) -> Path {
         let w = rect.width, h = rect.height, t = flare
         let b = max(0, min(bottomRadius, h - t, (w - 2 * t) / 2))
         var p = Path()
@@ -24,8 +31,33 @@ struct NotchShape: Shape {
         p.addQuadCurve(to: CGPoint(x: w - t, y: h - b), control: CGPoint(x: w - t, y: h))
         p.addLine(to: CGPoint(x: w - t, y: t))
         p.addQuadCurve(to: CGPoint(x: w, y: 0), control: CGPoint(x: w - t, y: 0))
-        p.closeSubpath()
         return p
+    }
+}
+
+/// A thin glowing line along the notch: orange when the Mac is warm, red when it's hot.
+struct HeatEdge: View {
+    let shape: NotchShape
+    let tint: HeatModel.Tint
+
+    private struct Edge: Shape {
+        var notch: NotchShape
+        var animatableData: CGFloat {
+            get { notch.animatableData }
+            set { notch.animatableData = newValue }
+        }
+        func path(in rect: CGRect) -> Path { notch.edge(in: rect) }
+    }
+
+    var body: some View {
+        let color = tint.hot ? Color(red: 1, green: 0.35, blue: 0.32) : Color(red: 1, green: 0.62, blue: 0.27)
+        Edge(notch: shape)
+            .stroke(color, lineWidth: 3)
+            .shadow(color: color.opacity(0.6), radius: 4)
+            .opacity(tint.strength)
+            .animation(.easeInOut(duration: 1), value: tint)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -34,6 +66,7 @@ struct IslandView: View {
     let features: Features
     @ObservedObject private var music: NowPlaying
     @ObservedObject private var lyrics: LyricsModel
+    @ObservedObject private var heat: HeatModel
     @ObservedObject private var activities: ActivityCenter
 
     init(state: IslandState, features: Features) {
@@ -41,6 +74,7 @@ struct IslandView: View {
         self.features = features
         _music = ObservedObject(wrappedValue: features.music)
         _lyrics = ObservedObject(wrappedValue: features.lyrics)
+        _heat = ObservedObject(wrappedValue: features.heat)
         _activities = ObservedObject(wrappedValue: features.activities)
     }
 
@@ -90,6 +124,9 @@ struct IslandView: View {
                 shape.stroke(Color.white.opacity(state.dropTargeted ? 0.5 : 0), lineWidth: 2)
             )
             .shadow(color: .black.opacity(state.expanded || showBanner ? 0.4 : 0), radius: 14, y: 6)
+            .overlay {
+                if !state.expanded { HeatEdge(shape: shape, tint: heat.tint).transition(.opacity) }
+            }
             // Activity circles ride beside the notch, so the notch keeps the music.
             .overlay(alignment: .topLeading) {
                 if showCircles && !activities.left.isEmpty {
