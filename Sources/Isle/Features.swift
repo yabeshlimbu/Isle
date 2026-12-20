@@ -7,6 +7,7 @@ import IOKit.pwr_mgt
 /// All the feature models, created once and shared with the views.
 final class Features {
     let music = NowPlaying()
+    let lyrics: LyricsModel
     let stats = SystemStats()
     let quotes = QuoteModel()
     let battery = BatteryMonitor()
@@ -23,6 +24,7 @@ final class Features {
     let activities: ActivityCenter
 
     init() {
+        lyrics = LyricsModel(music: music)
         pomodoro = PomodoroModel(timer: timer)
         activities = ActivityCenter(keepAwake: keepAwake, timer: timer, downloads: downloads, calendar: calendar)
         converter.onOutputs = { [weak shelf] urls in urls.forEach { shelf?.add($0) } }

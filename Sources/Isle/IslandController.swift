@@ -50,17 +50,21 @@ enum IslandMetrics {
     static let bannerWidth: CGFloat = 440
     static let bannerContentHeight: CGFloat = 58
     static let circleGap: CGFloat = 6
+    static let lyricHeight: CGFloat = 24
 
     static func circleDiameter(notch: CGSize) -> CGFloat { max(20, notch.height - 4) }
 
-    static func size(notch: CGSize, expanded: Bool, live: Bool, banner: Bool = false) -> CGSize {
+    /// `lyric` is only for drawing. Hover checks leave it out, so clicks on the line reach what's underneath
+    /// (except right below the notch, where the hover area has a little padding).
+    static func size(notch: CGSize, expanded: Bool, live: Bool, banner: Bool = false, lyric: Bool = false) -> CGSize {
         if expanded {
             return CGSize(width: expandedWidth, height: notch.height + expandedContentHeight)
         }
         if banner {
             return CGSize(width: max(bannerWidth, notch.width + flare * 2), height: notch.height + bannerContentHeight)
         }
-        return CGSize(width: notch.width + (live ? liveWing * 2 : 0) + flare * 2, height: notch.height)
+        return CGSize(width: notch.width + (live ? liveWing * 2 : 0) + flare * 2,
+                      height: notch.height + (lyric ? lyricHeight : 0))
     }
 }
 
