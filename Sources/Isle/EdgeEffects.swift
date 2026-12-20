@@ -8,6 +8,9 @@ final class EdgeModel: ObservableObject {
     }
 
     @Published private(set) var flash: Flash?
+    @Published private(set) var lowBattery = false
+
+    static let lowLevel = 15   // percent
 
     private let settings: Settings
     private var clearWork: DispatchWorkItem?
@@ -19,6 +22,10 @@ final class EdgeModel: ObservableObject {
             guard let self, self.settings.chargeSweep else { return }
             self.show(.charge(Double(level) / 100), for: 2.4)
         }
+        battery.$level.combineLatest(battery.$charging, settings.$lowBatteryEmber).sink { [weak self] level, charging, on in
+            let low = on && !charging && (level ?? 100) < Self.lowLevel
+            if self?.lowBattery != low { self?.lowBattery = low }
+        }.store(in: &cancellables)
     }
 
     private func show(_ new: Flash, for seconds: TimeInterval) {
@@ -68,5 +75,25 @@ private struct ChargeSweep: View {
             .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round))
             .shadow(color: .green.opacity(0.6), radius: 4)
             .onAppear { withAnimation(.easeInOut(duration: 1.4)) { progress = level } }
+    }
+}
+
+/// A small red dot that slowly pulses while the battery is low.
+struct Ember: View {
+    @State private var dim = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Circle()
+            .fill(Color(red: 1, green: 0.3, blue: 0.25))
+            .frame(width: 7, height: 7)
+            .shadow(color: .red.opacity(0.7), radius: 3)
+            .opacity(dim ? 0.25 : 1)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) { dim = true }
+            }
+            .allowsHitTesting(false)
+            .accessibilityLabel("Battery low")
     }
 }

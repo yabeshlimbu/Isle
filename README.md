@@ -10,6 +10,7 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 - **Lyrics** — the current line of the song under the notch, for Music and Spotify. Off by default; turn it on with the speech-bubble button next to the song on Home.
 - **Heat tint** — the notch's edge glows orange, then red, while your Mac stays hot. Off by default; turn it on in Settings → General.
 - **Charge sweep** — plug in and a green line runs around the notch to your battery level. Off by default, like the other glows and reminders (Settings → Glows & reminders).
+- **Low battery ember** — a small red dot pulses beside the notch below 15%.
 - **Nepali date** — today's Bikram Sambat date (e.g. मंसिर ६) in the menu bar; click it for the weekday and full date.
 - **Activity circles** — keep awake, a timer, downloads in progress and your next meeting each get a small circle beside the notch, so the notch itself keeps your music. Click a circle to open it.
 - **Calendar** — today's events.
