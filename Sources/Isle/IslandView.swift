@@ -127,6 +127,15 @@ struct IslandView: View {
                     }
                 }
             }
+            // Sits just past the right-hand circles, outside the hardware notch.
+            .overlay(alignment: .topTrailing) {
+                if showCircles && edge.lowBattery {
+                    let taken = activities.right.isEmpty ? 0 : circlesWidth(activities.right.count) + IslandMetrics.circleGap
+                    Ember()
+                        .frame(height: state.notchSize.height)
+                        .offset(x: taken + 7 + IslandMetrics.circleGap)
+                }
+            }
             // Activity circles ride beside the notch, so the notch keeps the music.
             .overlay(alignment: .topLeading) {
                 if showCircles && !activities.left.isEmpty {

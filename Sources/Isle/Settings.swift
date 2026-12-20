@@ -32,6 +32,9 @@ final class Settings: ObservableObject {
     }
 
     // Glows & reminders
+    @Published var lowBatteryEmber: Bool {
+        didSet { UserDefaults.standard.set(lowBatteryEmber, forKey: "lowBatteryEmber") }
+    }
     @Published var chargeSweep: Bool {
         didSet { UserDefaults.standard.set(chargeSweep, forKey: "chargeSweep") }
     }
@@ -61,6 +64,7 @@ final class Settings: ObservableObject {
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         // Glows & reminders defaults
+        lowBatteryEmber = d.object(forKey: "lowBatteryEmber") as? Bool ?? false
         chargeSweep = d.object(forKey: "chargeSweep") as? Bool ?? false
         pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
         pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
@@ -147,6 +151,7 @@ struct GlowsSettingsTab: View {
         Form {
             Section {
                 Toggle("Sweep the notch when you plug in", isOn: $settings.chargeSweep)
+                Toggle("Pulse a red dot when the battery is low", isOn: $settings.lowBatteryEmber)
             } header: {
                 Text("Glows & reminders").font(.headline)
             }
