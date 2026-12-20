@@ -38,6 +38,15 @@ final class NowPlaying: ObservableObject {
     private var mrInFlight = false
 
     private var artworkData: Data?
+
+    // Latest MediaRemote track (often a browser) and its artwork, kept separately so a
+    // music player that is still playing can take precedence over it.
+    private var mrTrack: Track?
+    private var mrArtwork: Data?
+    // Latest Music / Spotify state from AppleScript, with its artwork.
+    private var scriptTrack: Track?
+    private var scriptArtwork: Data?
+    private var scriptArtworkKey = ""
     /// Ignore incoming updates briefly after a command so the optimistic UI doesn't flicker back.
     private var ignoreUpdatesUntil = Date.distantPast
 
@@ -89,12 +98,40 @@ final class NowPlaying: ObservableObject {
         mr.fetchInfo { [weak self] info in
             guard let self else { return }
             self.mrInFlight = false
-            guard let info else { return self.queryAppleScriptPlayers() }
-            self.publish(Track(title: info.title, artist: info.artist, position: info.position,
-                               duration: info.duration, playing: info.isPlaying,
-                               bundleID: info.bundleID, pid: info.pid > 0 ? info.pid : nil,
-                               source: .mediaRemote),
-                         artwork: .some(info.artworkData))
+            guard let info else { return self.handleMediaRemote(nil) }
+            self.handleMediaRemote(Track(title: info.title, artist: info.artist, position: info.position,
+                                         duration: info.duration, playing: info.isPlaying,
+                                         bundleID: info.bundleID, pid: info.pid > 0 ? info.pid : nil,
+                                         source: .mediaRemote),
+                                   artwork: .some(info.artworkData))
+        }
+    }
+
+    // MARK: Choosing what to show
+
+    /// MediaRemote only reports the most recent source, so a video on a web page replaces
+    /// the song that is still playing in Music or Spotify. Keep showing the music player
+    /// while it plays; show the other source only when it plays and the music doesn't.
+    private func handleMediaRemote(_ t: Track?, artwork art: Data?? = .none) {
+        if case .some(let data) = art { mrArtwork = data }
+        mrTrack = t
+        if t == nil { mrArtwork = nil }
+        if let t, Self.appleScriptPlayers.contains(t.bundleID) {
+            // MediaRemote already shows the music player itself.
+            return publish(t, artwork: .some(mrArtwork))
+        }
+        queryAppleScriptPlayers()
+        resolve()
+    }
+
+    private func resolve() {
+        if let s = scriptTrack, s.playing {
+            publish(s, artwork: .some(scriptArtwork))
+        } else if let m = mrTrack, m.playing || scriptTrack == nil {
+            publish(m, artwork: .some(mrArtwork))
+        } else {
+            // Nothing is playing: stay on the paused music player so it can be resumed.
+            publish(scriptTrack, artwork: .some(scriptArtwork))
         }
     }
 
@@ -217,7 +254,7 @@ final class NowPlaying: ObservableObject {
         }
 
         guard let title = json["title"] as? String, !title.isEmpty else {
-            return queryAppleScriptPlayers()   // MediaRemote has nothing: try Music / Spotify
+            return handleMediaRemote(nil)   // MediaRemote has nothing: try Music / Spotify
         }
 
         var art: Data?? = .none
@@ -225,7 +262,7 @@ final class NowPlaying: ObservableObject {
             art = .some(b64.isEmpty ? nil : Data(base64Encoded: b64))
         }
         let pid = (json["pid"] as? NSNumber)?.int32Value ?? 0
-        publish(Track(title: title,
+        handleMediaRemote(Track(title: title,
                       artist: json["artist"] as? String ?? "",
                       position: (json["position"] as? NSNumber)?.doubleValue ?? 0,
                       duration: (json["duration"] as? NSNumber)?.doubleValue ?? 0,
@@ -233,7 +270,7 @@ final class NowPlaying: ObservableObject {
                       bundleID: json["bundleID"] as? String ?? "",
                       pid: pid > 0 ? pid : nil,
                       source: .mediaRemote),
-                artwork: art)
+                          artwork: art)
     }
 
     // MARK: AppleScript fallback (Music / Spotify)
@@ -244,11 +281,15 @@ final class NowPlaying: ObservableObject {
             !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty
         }
         if running.isEmpty {
-            publish(nil)
+            scriptTrack = nil
+            scriptArtwork = nil
+            scriptArtworkKey = ""
+            resolve()
             if permissionDenied { permissionDenied = false }
             return
         }
         scriptInFlight = true
+        let knownKey = scriptArtworkKey
         scriptQueue.async { [weak self] in
             guard let self else { return }
             var best: Track?
@@ -264,13 +305,43 @@ final class NowPlaying: ObservableObject {
                 }
                 if best?.playing == true { break }
             }
+            // Fetch artwork only when the song changes.
+            let key = best.map { "\($0.bundleID)|\($0.title)|\($0.artist)" } ?? ""
+            var newArt: Data?? = .none
+            if key != knownKey { newArt = .some(best.flatMap { self.fetchArtwork($0.bundleID) }) }
             DispatchQueue.main.async {
                 self.scriptInFlight = false
-                self.publish(best, artwork: .some(nil))
-                let d = denied && best == nil
+                self.scriptTrack = best
+                if case .some(let data) = newArt {
+                    self.scriptArtwork = data
+                    self.scriptArtworkKey = key
+                }
+                self.resolve()
+                let d = denied && self.track == nil
                 if self.permissionDenied != d { self.permissionDenied = d }
             }
         }
+    }
+
+    /// Cover art for the current song in Music or Spotify (runs on scriptQueue).
+    private func fetchArtwork(_ id: String) -> Data? {
+        let source: String
+        switch id {
+        case "com.apple.Music":
+            source = "tell application id \"\(id)\" to get raw data of artwork 1 of current track"
+        case "com.spotify.client":
+            source = "tell application id \"\(id)\" to get artwork url of current track"
+        default:
+            return nil
+        }
+        var error: NSDictionary?
+        guard let out = NSAppleScript(source: source)?.executeAndReturnError(&error), error == nil else { return nil }
+        if id == "com.spotify.client" {
+            guard let s = out.stringValue, let url = URL(string: s), url.scheme == "https" else { return nil }
+            return try? Data(contentsOf: url)
+        }
+        let data = out.data
+        return data.isEmpty ? nil : data
     }
 
     private enum ScriptResult { case track(Track), denied, nothing }
@@ -332,14 +403,22 @@ final class NowPlaying: ObservableObject {
     func playPause() {
         guard track != nil else { return }
         track?.playing.toggle()   // optimistic
-        send(agent: "toggle", mr: .togglePlayPause, appleScript: "playpause")
+        send(agent: "toggle", appleScript: "playpause") { $0.send(.togglePlayPause) }
     }
 
-    func next() { send(agent: "next", mr: .nextTrack, appleScript: "next track") }
-    func previous() { send(agent: "prev", mr: .previousTrack, appleScript: "previous track") }
+    func next() { send(agent: "next", appleScript: "next track") { $0.send(.nextTrack) } }
+    func previous() { send(agent: "prev", appleScript: "previous track") { $0.send(.previousTrack) } }
+
+    /// Jump to a point in the current song, given as a fraction (0...1) of its length.
+    func seek(toFraction fraction: Double) {
+        guard let t = track, t.duration > 0 else { return }
+        let seconds = (max(0, min(fraction, 1)) * t.duration).rounded()
+        track?.position = seconds   // optimistic
+        send(agent: "seek \(seconds)", appleScript: "set player position to \(Int(seconds))") { $0.seek(to: seconds) }
+    }
 
     /// Send a command exactly once, through the channel that owns the current track.
-    private func send(agent cmd: String, mr command: MediaRemoteBridge.Command, appleScript: String) {
+    private func send(agent cmd: String, appleScript: String, mediaRemote: (MediaRemoteBridge) -> Void) {
         ignoreUpdatesUntil = Date().addingTimeInterval(0.45)
         if let t = track, t.source == .appleScript {
             let id = t.bundleID
@@ -350,7 +429,7 @@ final class NowPlaying: ObservableObject {
         } else if agentRunning {
             sendToAgent(cmd)
         } else {
-            mr.send(command)
+            mediaRemote(mr)
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.refresh() }
     }
@@ -376,6 +455,8 @@ final class NowPlaying: ObservableObject {
     let getInfo = unsafeBitCast(infoPtr, to: (@convention(c) (DispatchQueue, @escaping InfoBlock) -> Void).self)
     let getPID = unsafeBitCast(pidPtr, to: (@convention(c) (DispatchQueue, @escaping PIDBlock) -> Void).self)
     let sendCommand = unsafeBitCast(cmdPtr, to: (@convention(c) (Int32, AnyObject?) -> Bool).self)
+    let seekPtr = CFBundleGetFunctionPointerForName(bundle, "MRMediaRemoteSetElapsedTime" as CFString)
+    let setElapsed = seekPtr.map { unsafeBitCast($0, to: (@convention(c) (Double) -> Void).self) }
     if let regPtr = CFBundleGetFunctionPointerForName(bundle, "MRMediaRemoteRegisterForNowPlayingNotifications" as CFString) {
         let register = unsafeBitCast(regPtr, to: (@convention(c) (DispatchQueue) -> Void).self)
         register(.main)
@@ -470,7 +551,8 @@ final class NowPlaying: ObservableObject {
                 case "toggle": _ = sendCommand(2, nil)
                 case "next": _ = sendCommand(4, nil)
                 case "prev": _ = sendCommand(5, nil)
-                default: break
+                default:
+                    if cmd.hasPrefix("seek "), let seconds = Double(cmd.dropFirst(5)) { setElapsed?(seconds) }
                 }
                 query()
             }
