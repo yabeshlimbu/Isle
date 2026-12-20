@@ -12,6 +12,7 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 - **Charge sweep** — plug in and a green line runs around the notch to your battery level. Off by default, like the other glows and reminders (Settings → Glows & reminders).
 - **Low battery ember** — a small red dot pulses beside the notch below 15%.
 - **Copy blink** — the notch's edge flashes white when you copy text (never for password managers).
+- **Scroll for volume** — scroll on the open island's top bar or Home tab.
 - **Nepali date** — today's Bikram Sambat date (e.g. मंसिर ६) in the menu bar; click it for the weekday and full date.
 - **Activity circles** — keep awake, a timer, downloads in progress and your next meeting each get a small circle beside the notch, so the notch itself keeps your music. Click a circle to open it.
 - **Calendar** — today's events.

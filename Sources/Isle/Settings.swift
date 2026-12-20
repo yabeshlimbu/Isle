@@ -32,6 +32,9 @@ final class Settings: ObservableObject {
     }
 
     // Glows & reminders
+    @Published var scrollVolume: Bool {
+        didSet { UserDefaults.standard.set(scrollVolume, forKey: "scrollVolume") }
+    }
     @Published var copyBlink: Bool {
         didSet { UserDefaults.standard.set(copyBlink, forKey: "copyBlink") }
     }
@@ -67,6 +70,7 @@ final class Settings: ObservableObject {
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         // Glows & reminders defaults
+        scrollVolume = d.object(forKey: "scrollVolume") as? Bool ?? false
         copyBlink = d.object(forKey: "copyBlink") as? Bool ?? false
         lowBatteryEmber = d.object(forKey: "lowBatteryEmber") as? Bool ?? false
         chargeSweep = d.object(forKey: "chargeSweep") as? Bool ?? false
@@ -157,6 +161,7 @@ struct GlowsSettingsTab: View {
                 Toggle("Sweep the notch when you plug in", isOn: $settings.chargeSweep)
                 Toggle("Pulse a red dot when the battery is low", isOn: $settings.lowBatteryEmber)
                 Toggle("Blink the notch when you copy text", isOn: $settings.copyBlink)
+                Toggle("Scroll on the top bar or Home to change the volume", isOn: $settings.scrollVolume)
             } header: {
                 Text("Glows & reminders").font(.headline)
             }

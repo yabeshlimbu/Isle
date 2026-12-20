@@ -59,6 +59,7 @@ struct IslandView: View {
     @ObservedObject private var lyrics: LyricsModel
     @ObservedObject private var heat: HeatModel
     @ObservedObject private var edge: EdgeModel
+    @ObservedObject private var volume: VolumeModel
     @ObservedObject private var activities: ActivityCenter
 
     init(state: IslandState, features: Features) {
@@ -68,6 +69,7 @@ struct IslandView: View {
         _lyrics = ObservedObject(wrappedValue: features.lyrics)
         _heat = ObservedObject(wrappedValue: features.heat)
         _edge = ObservedObject(wrappedValue: features.edge)
+        _volume = ObservedObject(wrappedValue: features.volume)
         _activities = ObservedObject(wrappedValue: features.activities)
     }
 
@@ -90,6 +92,9 @@ struct IslandView: View {
                         .padding(.horizontal, IslandMetrics.flare + 18)
                         .padding(.bottom, 14)
                         .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
+                        .overlay(alignment: .bottom) {
+                            if let level = volume.level { VolumeLine(level: level).padding(.bottom, 4) }
+                        }
                 } else if showBanner, let banner = state.banner {
                     BannerView(banner: banner)
                         .padding(.horizontal, IslandMetrics.flare)
@@ -235,6 +240,27 @@ struct LyricLine: View {
         .padding(.horizontal, 12)
         .padding(.bottom, 5)
         .animation(.easeOut(duration: 0.25), value: line)
+    }
+}
+
+/// The thin level line shown while scrolling to change the volume.
+struct VolumeLine: View {
+    let level: Double
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: level == 0 ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                .font(.system(size: 9))
+                .frame(width: 16)
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.18))
+                Capsule().fill(.white).frame(width: 120 * level)
+            }
+            .frame(width: 120, height: 3)
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Volume")
+        .accessibilityValue("\(Int((level * 100).rounded())) percent")
     }
 }
 
