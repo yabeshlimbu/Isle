@@ -28,7 +28,7 @@ final class Features {
     init() {
         lyrics = LyricsModel(music: music)
         heat = HeatModel(stats: stats)
-        edge = EdgeModel(battery: battery)
+        edge = EdgeModel(battery: battery, clipboard: clipboard)
         pomodoro = PomodoroModel(timer: timer)
         activities = ActivityCenter(keepAwake: keepAwake, timer: timer, downloads: downloads, calendar: calendar)
         converter.onOutputs = { [weak shelf] urls in urls.forEach { shelf?.add($0) } }
@@ -149,6 +149,8 @@ final class ClipboardHistory: ObservableObject {
     private lazy var lastChange = pasteboard.changeCount
     private var timer: Timer?
     private let key = "clipboardHistory"
+    /// Called when another app copies text (never for password managers).
+    var onNewCopy: (() -> Void)?
 
     var limit: Int { Settings.shared.clipboardLimit }
 
@@ -203,6 +205,7 @@ final class ClipboardHistory: ObservableObject {
         items.insert(Item(text: text, date: Date()), at: 0)
         if items.count > limit { items.removeLast(items.count - limit) }
         save()
+        onNewCopy?()
     }
 
     func copy(_ item: Item) {

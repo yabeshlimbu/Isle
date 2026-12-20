@@ -5,6 +5,7 @@ import SwiftUI
 final class EdgeModel: ObservableObject {
     enum Flash: Hashable {
         case charge(Double)   // battery level, 0...1
+        case copy
     }
 
     @Published private(set) var flash: Flash?
@@ -16,8 +17,12 @@ final class EdgeModel: ObservableObject {
     private var clearWork: DispatchWorkItem?
     private var cancellables = Set<AnyCancellable>()
 
-    init(battery: BatteryMonitor, settings: Settings = .shared) {
+    init(battery: BatteryMonitor, clipboard: ClipboardHistory, settings: Settings = .shared) {
         self.settings = settings
+        clipboard.onNewCopy = { [weak self] in
+            guard let self, self.settings.copyBlink else { return }
+            self.show(.copy, for: 0.35)
+        }
         battery.onPlugIn = { [weak self] level in
             guard let self, self.settings.chargeSweep else { return }
             self.show(.charge(Double(level) / 100), for: 2.4)
@@ -55,6 +60,10 @@ struct FlashEdge: View {
         Group {
             switch flash {
             case .charge(let level): ChargeSweep(shape: shape, level: level)
+            case .copy:
+                NotchEdge(notch: shape)
+                    .stroke(Color.white.opacity(0.9), lineWidth: 3)
+                    .shadow(color: .white.opacity(0.5), radius: 4)
             }
         }
         .allowsHitTesting(false)
