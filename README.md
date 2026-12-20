@@ -42,7 +42,7 @@ Small, quiet signals around the notch. They're all off until you turn them on: c
 
 ### Download
 
-1. Download `Isle-0.1.zip` from the [Releases](../../releases) page.
+1. Download `Isle-0.2.zip` from the [Releases](../../releases) page.
 2. Unzip it and move `Isle.app` to **Applications**.
 3. Open Isle.
 
