@@ -196,11 +196,29 @@ final class IslandController {
         }) {
             monitors.append(m)
         }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel, handler: { [weak self] e in
+            self?.scrollVolume(e) == true ? nil : e
+        }) {
+            monitors.append(m)
+        }
         // Mouse-moved events aren't delivered while files are dragged from
         // Finder, so also check the pointer position a few times a second.
         let t = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.mouseMoved() }
         RunLoop.main.add(t, forMode: .common)
         poll = t
+    }
+
+    /// Turns a scroll on the top bar or the Home tab into a volume change. Other tabs keep
+    /// normal scrolling for their lists. Returns true when the event was used.
+    private func scrollVolume(_ event: NSEvent) -> Bool {
+        guard Settings.shared.scrollVolume, event.window === panel, state.expanded, !state.dragging else { return false }
+        let inTopBar = event.locationInWindow.y > panel.frame.height - state.notchSize.height
+        guard inTopBar || state.tab == .home else { return false }
+        guard event.momentumPhase == [] else { return true }   // don't keep changing after the fingers lift
+        // Fingers or wheel moving up is louder, whichever way "natural scrolling" is set.
+        let up = event.isDirectionInvertedFromDevice ? -event.scrollingDeltaY : event.scrollingDeltaY
+        if up != 0 { features.volume.change(by: Double(up) * (event.hasPreciseScrollingDeltas ? 0.003 : 0.03)) }
+        return true
     }
 
     /// Prefer the built-in screen with a notch; otherwise the main screen.

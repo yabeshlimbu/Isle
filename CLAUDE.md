@@ -27,7 +27,7 @@ You cannot see the notch. After UI or behaviour changes, run `./build.sh install
 - Media: `NowPlaying.swift`, `MediaRemoteBridge.swift` (private MediaRemote framework), `Lyrics.swift` (LRCLIB + `LRC` parser).
 - System: `SystemStats.swift` (CPU/GPU/temps via private HID sensors), `HeatTint.swift`, `BatteryMonitor.swift`.
 - Files: `DropZones.swift`, `Converter.swift`, `Compressor.swift`, `CompressPicker.swift`.
-- Glows: `EdgeEffects.swift` (short signals drawn around the notch).
+- Glows: `EdgeEffects.swift` (short signals drawn around the notch), `Volume.swift`.
 - Other: `Pomodoro.swift`, `Quotes.swift`, `NepaliDate.swift`, `GlobalHotkeys.swift`.
 
 ### Adding a feature: the usual wiring

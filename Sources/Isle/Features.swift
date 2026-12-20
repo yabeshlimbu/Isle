@@ -11,6 +11,7 @@ final class Features {
     let stats = SystemStats()
     let heat: HeatModel
     let edge: EdgeModel
+    let volume = VolumeModel()
     let quotes = QuoteModel()
     let battery = BatteryMonitor()
     let calendar = CalendarModel()
