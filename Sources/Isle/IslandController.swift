@@ -176,6 +176,7 @@ final class IslandController {
         features.calendar.start()
         features.stats.start()
         features.quotes.start()
+        features.reminders.start()
         features.downloads.start()
 
         let mask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]

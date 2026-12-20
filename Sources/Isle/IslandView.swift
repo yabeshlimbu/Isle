@@ -60,6 +60,7 @@ struct IslandView: View {
     @ObservedObject private var heat: HeatModel
     @ObservedObject private var edge: EdgeModel
     @ObservedObject private var volume: VolumeModel
+    @ObservedObject private var reminders: ReminderModel
     @ObservedObject private var activities: ActivityCenter
 
     init(state: IslandState, features: Features) {
@@ -70,6 +71,7 @@ struct IslandView: View {
         _heat = ObservedObject(wrappedValue: features.heat)
         _edge = ObservedObject(wrappedValue: features.edge)
         _volume = ObservedObject(wrappedValue: features.volume)
+        _reminders = ObservedObject(wrappedValue: features.reminders)
         _activities = ObservedObject(wrappedValue: features.activities)
     }
 
@@ -77,10 +79,12 @@ struct IslandView: View {
 
     var body: some View {
         let showBanner = !state.expanded && state.banner != nil
-        let showLyric = !state.expanded && !showBanner && live && lyrics.line != nil
+        // A reminder borrows the lyric's space for a few seconds, playing or not.
+        let note = state.expanded || showBanner ? nil : reminders.note
+        let showLyric = note == nil && !state.expanded && !showBanner && live && lyrics.line != nil
         let size = IslandMetrics.size(notch: state.notchSize, expanded: state.expanded, live: live,
-                                      banner: showBanner, lyric: showLyric)
-        let shape = NotchShape(flare: IslandMetrics.flare, bottomRadius: state.expanded ? 24 : showBanner ? 20 : showLyric ? 14 : 10)
+                                      banner: showBanner, lyric: showLyric || note != nil)
+        let shape = NotchShape(flare: IslandMetrics.flare, bottomRadius: state.expanded ? 24 : showBanner ? 20 : showLyric || note != nil ? 14 : 10)
         let showCircles = !state.expanded && !showBanner
 
         VStack(spacing: 0) {
@@ -102,10 +106,19 @@ struct IslandView: View {
                         .onTapGesture { state.tapBanner() }
                         .id(banner.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
-                } else if live {
+                } else if live || note != nil {
                     VStack(spacing: 0) {
-                        CollapsedContent(music: music, notchWidth: state.notchSize.width)
-                            .frame(height: state.notchSize.height)
+                        if live {
+                            CollapsedContent(music: music, notchWidth: state.notchSize.width)
+                                .frame(height: state.notchSize.height)
+                        } else {
+                            Color.clear.frame(height: state.notchSize.height)
+                        }
+                        if let note {
+                            ReminderLine(note: note)
+                                .frame(height: IslandMetrics.lyricHeight)
+                                .transition(.opacity)
+                        }
                         if showLyric, let line = lyrics.line {
                             LyricLine(line: line)
                                 .frame(height: IslandMetrics.lyricHeight)
@@ -161,6 +174,7 @@ struct IslandView: View {
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: live)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: showLyric)
         .animation(.easeOut(duration: 0.3), value: edge.flash)
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: reminders.note)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: state.banner)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.left)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.right)

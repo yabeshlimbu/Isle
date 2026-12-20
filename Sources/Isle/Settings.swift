@@ -32,6 +32,9 @@ final class Settings: ObservableObject {
     }
 
     // Glows & reminders
+    @Published var eyeRest: Bool {
+        didSet { UserDefaults.standard.set(eyeRest, forKey: "eyeRest") }
+    }
     @Published var scrollVolume: Bool {
         didSet { UserDefaults.standard.set(scrollVolume, forKey: "scrollVolume") }
     }
@@ -70,6 +73,7 @@ final class Settings: ObservableObject {
         showHeatTint = d.object(forKey: "showHeatTint") as? Bool ?? false
         showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         // Glows & reminders defaults
+        eyeRest = d.object(forKey: "eyeRest") as? Bool ?? false
         scrollVolume = d.object(forKey: "scrollVolume") as? Bool ?? false
         copyBlink = d.object(forKey: "copyBlink") as? Bool ?? false
         lowBatteryEmber = d.object(forKey: "lowBatteryEmber") as? Bool ?? false
@@ -162,6 +166,7 @@ struct GlowsSettingsTab: View {
                 Toggle("Pulse a red dot when the battery is low", isOn: $settings.lowBatteryEmber)
                 Toggle("Blink the notch when you copy text", isOn: $settings.copyBlink)
                 Toggle("Scroll on the top bar or Home to change the volume", isOn: $settings.scrollVolume)
+                Toggle("Remind me to rest my eyes every 20 minutes", isOn: $settings.eyeRest)
             } header: {
                 Text("Glows & reminders").font(.headline)
             }
