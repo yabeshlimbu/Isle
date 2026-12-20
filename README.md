@@ -7,6 +7,7 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 ## Features
 
 - **Home** — a motivational quote that changes every 5 minutes, what's playing (Spotify, Apple Music, Safari, YouTube and more) with playback controls, and CPU / GPU usage, temperature and memory pressure. The island always opens on Home.
+- **Lyrics** — the current line of the song under the notch, for Music and Spotify. Off by default; turn it on with the speech-bubble button next to the song on Home.
 - **Nepali date** — today's Bikram Sambat date (e.g. मंसिर ६) in the menu bar; click it for the weekday and full date.
 - **Activity circles** — keep awake, a timer, downloads in progress and your next meeting each get a small circle beside the notch, so the notch itself keeps your music. Click a circle to open it.
 - **Calendar** — today's events.
@@ -94,11 +95,11 @@ Isle asks for these only when you use the feature that needs them:
 
 - **Now playing** and **temperatures** use private macOS interfaces (`MediaRemote` and the HID thermal sensors). Apple doesn't document them, so a future macOS update could break them. If that happens Isle hides the missing info instead of crashing. This is also why Isle isn't on the Mac App Store.
 - Temperatures show the **hottest** sensor, so they can read higher than apps that show an average. To see every sensor, run `swift tools/sensors.swift`.
-- Nothing leaves your Mac except the request for quotes to ZenQuotes.
+- Nothing leaves your Mac except the request for quotes to ZenQuotes and, only if you turn on lyrics, the title and artist of songs playing in Music or Spotify, sent to LRCLIB to find the lyrics. Spotify cover art is loaded from Spotify.
 
 ## Credits
 
-Some quotes are provided by [ZenQuotes API](https://zenquotes.io/).
+Some quotes are provided by [ZenQuotes API](https://zenquotes.io/). Lyrics are provided by [LRCLIB](https://lrclib.net).
 
 ## License
 

@@ -22,6 +22,11 @@ final class Settings: ObservableObject {
         didSet { UserDefaults.standard.set(showInFullscreen, forKey: "showInFullscreen") }
     }
 
+    // Music
+    @Published var showLyrics: Bool {
+        didSet { UserDefaults.standard.set(showLyrics, forKey: "showLyrics") }
+    }
+
     // Pomodoro (lengths in minutes)
     @Published var pomodoroFocus: Int {
         didSet { UserDefaults.standard.set(pomodoroFocus, forKey: "pomodoroFocus") }
@@ -44,6 +49,7 @@ final class Settings: ObservableObject {
         clipboardLimit = d.object(forKey: "clipboardLimit") as? Int ?? 30
         clipboardPersist = d.object(forKey: "clipboardPersist") as? Bool ?? true
         showInFullscreen = d.object(forKey: "showInFullscreen") as? Bool ?? false
+        showLyrics = d.object(forKey: "showLyrics") as? Bool ?? false
         pomodoroFocus = d.object(forKey: "pomodoroFocus") as? Int ?? 25
         pomodoroShortBreak = d.object(forKey: "pomodoroShortBreak") as? Int ?? 5
         pomodoroLongBreak = d.object(forKey: "pomodoroLongBreak") as? Int ?? 15
@@ -108,6 +114,8 @@ struct GeneralSettingsTab: View {
             }
             Section {
                 Text("Some quotes are provided by [ZenQuotes API](https://zenquotes.io/).")
+                    .foregroundStyle(.secondary)
+                Text("Lyrics are provided by [LRCLIB](https://lrclib.net). While lyrics are on, song titles and artists are sent there to find them.")
                     .foregroundStyle(.secondary)
             } header: {
                 Text("Credits").font(.headline)

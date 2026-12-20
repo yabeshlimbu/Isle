@@ -33,12 +33,14 @@ struct IslandView: View {
     @ObservedObject var state: IslandState
     let features: Features
     @ObservedObject private var music: NowPlaying
+    @ObservedObject private var lyrics: LyricsModel
     @ObservedObject private var activities: ActivityCenter
 
     init(state: IslandState, features: Features) {
         self.state = state
         self.features = features
         _music = ObservedObject(wrappedValue: features.music)
+        _lyrics = ObservedObject(wrappedValue: features.lyrics)
         _activities = ObservedObject(wrappedValue: features.activities)
     }
 
@@ -46,8 +48,10 @@ struct IslandView: View {
 
     var body: some View {
         let showBanner = !state.expanded && state.banner != nil
-        let size = IslandMetrics.size(notch: state.notchSize, expanded: state.expanded, live: live, banner: showBanner)
-        let shape = NotchShape(flare: IslandMetrics.flare, bottomRadius: state.expanded ? 24 : showBanner ? 20 : 10)
+        let showLyric = !state.expanded && !showBanner && live && lyrics.line != nil
+        let size = IslandMetrics.size(notch: state.notchSize, expanded: state.expanded, live: live,
+                                      banner: showBanner, lyric: showLyric)
+        let shape = NotchShape(flare: IslandMetrics.flare, bottomRadius: state.expanded ? 24 : showBanner ? 20 : showLyric ? 14 : 10)
         let showCircles = !state.expanded && !showBanner
 
         VStack(spacing: 0) {
@@ -67,10 +71,17 @@ struct IslandView: View {
                         .id(banner.id)
                         .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: .top)))
                 } else if live {
-                    CollapsedContent(music: music, notchWidth: state.notchSize.width)
-                        .padding(.horizontal, IslandMetrics.flare)
-                        .frame(height: state.notchSize.height)
-                        .transition(.opacity)
+                    VStack(spacing: 0) {
+                        CollapsedContent(music: music, notchWidth: state.notchSize.width)
+                            .frame(height: state.notchSize.height)
+                        if showLyric, let line = lyrics.line {
+                            LyricLine(line: line)
+                                .frame(height: IslandMetrics.lyricHeight)
+                                .transition(.opacity)
+                        }
+                    }
+                    .padding(.horizontal, IslandMetrics.flare)
+                    .transition(.opacity)
                 }
             }
             .frame(width: size.width, height: size.height)
@@ -97,6 +108,7 @@ struct IslandView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: live)
+        .animation(.spring(response: 0.38, dampingFraction: 0.82), value: showLyric)
         .animation(.spring(response: 0.38, dampingFraction: 0.82), value: state.banner)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.left)
         .animation(.spring(response: 0.35, dampingFraction: 0.8), value: activities.right)
@@ -152,6 +164,30 @@ struct CollapsedContent: View {
             }
             .frame(width: IslandMetrics.liveWing)
         }
+    }
+}
+
+/// The current lyric under the notch; three dots during instrumental parts.
+struct LyricLine: View {
+    let line: LyricsModel.Line
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Text(line.text.isEmpty ? "• • •" : line.text)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(.white.opacity(line.text.isEmpty ? 0.5 : 1))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .truncationMode(.tail)
+                .id(line.index)
+                .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: reduceMotion ? 0 : 6)),
+                                        removal: .opacity))
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 12)
+        .padding(.bottom, 5)
+        .animation(.easeOut(duration: 0.25), value: line)
     }
 }
 
@@ -328,6 +364,7 @@ struct QuotePanel: View {
 
 struct MusicPanel: View {
     @ObservedObject var music: NowPlaying
+    @ObservedObject private var settings = Settings.shared
 
     var body: some View {
         if let t = music.track {
@@ -337,16 +374,20 @@ struct MusicPanel: View {
                     .onTapGesture { music.openApp() }
                     .help("Click to open app")
                 VStack(alignment: .leading, spacing: 4) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(t.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(t.artist.isEmpty ? "Unknown" : t.artist)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                    HStack(spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(t.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                            Text(t.artist.isEmpty ? "Unknown" : t.artist)
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { music.openApp() }
+                        .help("Click to open app")
+                        if LyricsModel.players.contains(t.bundleID) { lyricsButton }
                     }
-                    .contentShape(Rectangle())
-                    .onTapGesture { music.openApp() }
-                    .help("Click to open app")
 
                     SeekBar(position: t.position, duration: t.duration) { music.seek(toFraction: $0) }
                     HStack(spacing: 20) {
@@ -374,6 +415,21 @@ struct MusicPanel: View {
             }
             .foregroundStyle(.secondary)
         }
+    }
+
+    private var lyricsButton: some View {
+        Button { settings.showLyrics.toggle() } label: {
+            Image(systemName: settings.showLyrics ? "quote.bubble.fill" : "quote.bubble")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(settings.showLyrics ? Color.green : Color.white.opacity(0.5))
+                .frame(width: 26, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressStyle())
+        .accessibilityLabel("Lyrics")
+        .accessibilityValue(settings.showLyrics ? "On" : "Off")
+        .help(settings.showLyrics ? "Lyrics are ON (click to turn off)"
+                                  : "Show lyrics under the notch (looks songs up on LRCLIB)")
     }
 }
 
