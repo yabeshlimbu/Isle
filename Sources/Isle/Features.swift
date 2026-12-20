@@ -12,6 +12,7 @@ final class Features {
     let heat: HeatModel
     let edge: EdgeModel
     let volume = VolumeModel()
+    let reminders = ReminderModel()
     let quotes = QuoteModel()
     let battery = BatteryMonitor()
     let calendar = CalendarModel()
