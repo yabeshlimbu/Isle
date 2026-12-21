@@ -26,7 +26,7 @@ Small, quiet signals around the notch. They're all off until you turn them on: c
 
 - **Charge sweep** — plug in and a green line runs around the notch (or the open island, drawn thicker) to your battery level.
 - **Low battery ember** — a small red dot pulses beside the notch when the battery is below 15% and not charging.
-- **Copy blink** — the notch's edge flashes white when you copy text (never for password managers).
+- **Copy blink** — the notch's edge flashes bright cyan when you copy text (never for password managers).
 - **Scroll for volume** — scroll on the open island's top bar or Home tab. Needs an output whose volume the Mac can control.
 - **Eye rest** — after 20 minutes of using the Mac, two dots appear under the notch for 20 seconds: time to look away.
 - **Hour chime** — on the hour, the notch dips and shows the time, with no sound.
