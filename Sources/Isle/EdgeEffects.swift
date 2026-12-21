@@ -6,6 +6,12 @@ final class EdgeModel: ObservableObject {
     enum Flash: Hashable {
         case charge(Double)   // battery level, 0...1
         case copy
+
+        /// The open island hides most glows; the charge sweep is worth seeing there too.
+        var showsWhenExpanded: Bool {
+            if case .charge = self { return true }
+            return false
+        }
     }
 
     @Published private(set) var flash: Flash?
@@ -72,6 +78,7 @@ struct FlashEdge: View {
 }
 
 /// A green line that runs along the notch and stops at the battery level.
+/// It grows thicker on a bigger island, so it reads the same on the open island as on the notch.
 private struct ChargeSweep: View {
     let shape: NotchShape
     let level: Double
@@ -79,11 +86,17 @@ private struct ChargeSweep: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        NotchEdge(notch: shape)
-            .trim(from: 0, to: reduceMotion ? level : progress)
-            .stroke(Color.green, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-            .shadow(color: .green.opacity(0.6), radius: 4)
-            .onAppear { withAnimation(.easeInOut(duration: 1.4)) { progress = level } }
+        GeometryReader { geo in
+            // The outline is about two heights plus one width; the notch alone is ~250 pt long.
+            let length = geo.size.width + geo.size.height * 2
+            let width = min(6, max(3, length / 85))
+            NotchEdge(notch: shape)
+                .trim(from: 0, to: reduceMotion ? level : progress)
+                .stroke(Color.green, style: StrokeStyle(lineWidth: width, lineCap: .round))
+                .shadow(color: .green.opacity(0.6), radius: width * 1.4)
+                .animation(.spring(response: 0.38, dampingFraction: 0.82), value: width)
+        }
+        .onAppear { withAnimation(.easeInOut(duration: 1.4)) { progress = level } }
     }
 }
 

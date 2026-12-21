@@ -136,13 +136,12 @@ struct IslandView: View {
             )
             .shadow(color: .black.opacity(state.expanded || showBanner ? 0.4 : 0), radius: 14, y: 6)
             .overlay {
-                if !state.expanded {
-                    // A short signal takes over from the heat tint, so only one edge effect shows.
-                    if let flash = edge.flash {
-                        FlashEdge(shape: shape, flash: flash).id(flash).transition(.opacity)
-                    } else {
-                        HeatEdge(shape: shape, tint: heat.tint).transition(.opacity)
-                    }
+                // A short signal takes over from the heat tint, so only one edge effect shows.
+                // The charge sweep also runs around the open island; the others stay on the notch.
+                if let flash = edge.flash, !state.expanded || flash.showsWhenExpanded {
+                    FlashEdge(shape: shape, flash: flash).id(flash).transition(.opacity)
+                } else if !state.expanded {
+                    HeatEdge(shape: shape, tint: heat.tint).transition(.opacity)
                 }
             }
             // Sits just past the right-hand circles, outside the hardware notch.

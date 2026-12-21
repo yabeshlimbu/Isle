@@ -24,7 +24,7 @@ A small macOS app that turns the notch at the top of your screen into a handy li
 
 Small, quiet signals around the notch. They're all off until you turn them on: click the gear in the island, then open **Glows & reminders**.
 
-- **Charge sweep** — plug in and a green line runs around the notch to your battery level.
+- **Charge sweep** — plug in and a green line runs around the notch (or the open island, drawn thicker) to your battery level.
 - **Low battery ember** — a small red dot pulses beside the notch when the battery is below 15% and not charging.
 - **Copy blink** — the notch's edge flashes white when you copy text (never for password managers).
 - **Scroll for volume** — scroll on the open island's top bar or Home tab. Needs an output whose volume the Mac can control.
