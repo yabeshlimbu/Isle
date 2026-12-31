@@ -67,9 +67,12 @@ struct FlashEdge: View {
             switch flash {
             case .charge(let level): ChargeSweep(shape: shape, level: level)
             case .copy:
+                // Electric cyan: white got lost against the menu bar, and green/orange are taken.
+                let cyan = Color(red: 0.2, green: 0.9, blue: 1)
                 NotchEdge(notch: shape)
-                    .stroke(Color.white.opacity(0.9), lineWidth: 3)
-                    .shadow(color: .white.opacity(0.5), radius: 4)
+                    .stroke(cyan, lineWidth: 3)
+                    .shadow(color: cyan.opacity(0.9), radius: 6)
+                    .shadow(color: cyan.opacity(0.5), radius: 12)
             }
         }
         .allowsHitTesting(false)
