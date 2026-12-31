@@ -108,6 +108,7 @@ Isle asks for these only when you use the feature that needs them:
 ## Things to know
 
 - **Now playing** and **temperatures** use private macOS interfaces (`MediaRemote` and the HID thermal sensors). Apple doesn't document them, so a future macOS update could break them. If that happens Isle hides the missing info instead of crashing. This is also why Isle isn't on the Mac App Store.
+- **YouTube in Safari** ignores seeking from outside the page, so dragging Isle's progress bar does nothing there. Control Center has the same problem. It works in Brave.
 - Temperatures show the **hottest** sensor, so they can read higher than apps that show an average. To see every sensor, run `swift tools/sensors.swift`.
 - Nothing leaves your Mac except the request for quotes to ZenQuotes and, only if you turn on lyrics, the title and artist of songs playing in Music or Spotify, sent to LRCLIB to find the lyrics. Spotify cover art is loaded from Spotify.
 
