@@ -121,8 +121,10 @@ final class IslandController {
         panel.contentView = host
 
         features.converter.onFinish = { [weak self] in
-            self?.state.tab = .shelf
-            self?.peek(seconds: 5)
+            // Leaving Notes drops keyboard focus, so the rest of a sentence would go to another app.
+            guard let self, !(self.state.tab == .notes && self.panel.isKeyWindow) else { return }
+            self.state.tab = .shelf
+            self.peek(seconds: 5)
         }
         state.openActivity = { [weak self] kind in self?.openActivity(kind) }
         state.tapBanner = { [weak self] in
