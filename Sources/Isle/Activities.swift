@@ -155,6 +155,7 @@ final class DownloadMonitor: ObservableObject {
     private var subscriber: Any?
     private var timer: Timer?
     private var hideWork: DispatchWorkItem?
+    private var startedAt: Date?
 
     func start() {
         guard timer == nil else { return }
@@ -199,11 +200,16 @@ final class DownloadMonitor: ObservableObject {
         if active {
             hideWork?.cancel()
             hideWork = nil
+            if startedAt == nil { startedAt = Date() }
             justFinished = false
             visible = true
             fraction = newFraction.map { min(max($0, 0), 1) }
             if !newName.isEmpty { name = newName }
         } else if visible, !justFinished {
+            let finished = hasNewFile(since: startedAt ?? .distantPast)
+            startedAt = nil
+            // A cancelled download just disappears, so only a file that arrived earns the tick.
+            guard finished else { visible = false; return }
             // Show a tick for a few seconds, then hide.
             justFinished = true
             fraction = 1
@@ -224,6 +230,19 @@ final class DownloadMonitor: ObservableObject {
         return partials.first {
             let modified = (try? $0.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             return Date().timeIntervalSince(modified ?? .distantPast) < 600
+        }
+    }
+
+    /// Whether a complete file was written or moved into Downloads since `start`.
+    private func hasNewFile(since start: Date) -> Bool {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .addedToDirectoryDateKey]
+        let items = (try? FileManager.default.contentsOfDirectory(
+            at: folder, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles])) ?? []
+        let earliest = start.addingTimeInterval(-2)   // downloads are noticed up to a second late
+        return items.contains {
+            guard !Self.partialExtensions.contains($0.pathExtension.lowercased()),
+                  let values = try? $0.resourceValues(forKeys: keys) else { return false }
+            return [values.contentModificationDate, values.addedToDirectoryDate].contains { ($0 ?? .distantPast) >= earliest }
         }
     }
 
