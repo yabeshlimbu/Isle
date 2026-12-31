@@ -314,14 +314,18 @@ final class NowPlaying: ObservableObject {
             }
             // Fetch artwork only when the song changes.
             let key = best.map { "\($0.bundleID)|\($0.title)|\($0.artist)" } ?? ""
-            var newArt: Data?? = .none
-            if key != knownKey { newArt = .some(best.flatMap { self.fetchArtwork($0.bundleID) }) }
+            let art = key != knownKey ? best.flatMap { self.fetchArtwork($0.bundleID) } : nil
             DispatchQueue.main.async {
                 self.scriptInFlight = false
                 self.scriptTrack = best
-                if case .some(let data) = newArt {
-                    self.scriptArtwork = data
+                if key != knownKey {
+                    self.scriptArtwork = nil
                     self.scriptArtworkKey = key
+                    switch art {
+                    case .data(let data): self.scriptArtwork = data
+                    case .remote(let url): self.downloadArtwork(url, key: key)
+                    case nil: break
+                    }
                 }
                 self.resolve()
                 let d = denied && self.track == nil
@@ -330,8 +334,10 @@ final class NowPlaying: ObservableObject {
         }
     }
 
+    private enum Artwork { case data(Data), remote(URL) }
+
     /// Cover art for the current song in Music or Spotify (runs on scriptQueue).
-    private func fetchArtwork(_ id: String) -> Data? {
+    private func fetchArtwork(_ id: String) -> Artwork? {
         let source: String
         switch id {
         case "com.apple.Music":
@@ -345,10 +351,21 @@ final class NowPlaying: ObservableObject {
         guard let out = NSAppleScript(source: source)?.executeAndReturnError(&error), error == nil else { return nil }
         if id == "com.spotify.client" {
             guard let s = out.stringValue, let url = URL(string: s), url.scheme == "https" else { return nil }
-            return try? Data(contentsOf: url)
+            return .remote(url)
         }
         let data = out.data
-        return data.isEmpty ? nil : data
+        return data.isEmpty ? nil : .data(data)
+    }
+
+    /// Kept off scriptQueue: play, pause and skip wait there, so a slow download would hold them up.
+    private func downloadArtwork(_ url: URL, key: String) {
+        URLSession.shared.dataTask(with: url) { [weak self] data, _, _ in
+            DispatchQueue.main.async {
+                guard let self, let data, self.scriptArtworkKey == key else { return }   // the song may have changed
+                self.scriptArtwork = data
+                self.resolve()
+            }
+        }.resume()
     }
 
     private enum ScriptResult { case track(Track), denied, nothing }
