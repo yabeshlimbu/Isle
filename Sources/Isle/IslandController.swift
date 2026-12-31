@@ -108,6 +108,8 @@ final class IslandController {
     private var peekWork: DispatchWorkItem?
     /// Opened from the keyboard/menu: stay open until the pointer visits and leaves.
     private var pinned = false
+    /// The mouse button went down on the island and is still held, e.g. while dragging a slider.
+    private var pressHeld = false
     private var poll: Timer?
     private var cancellables = Set<AnyCancellable>()
     private var lastDragCount = NSPasteboard(name: .drag).changeCount
@@ -186,6 +188,12 @@ final class IslandController {
             monitors.append(m)
         }
         if let m = NSEvent.addLocalMonitorForEvents(matching: mask, handler: { [weak self] e in self?.mouseMoved(); return e }) {
+            monitors.append(m)
+        }
+        if let m = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown, handler: { [weak self] e in
+            if let self, e.window === self.panel { self.pressHeld = true }
+            return e
+        }) {
             monitors.append(m)
         }
         // A click in another app doesn't take key status away from a
@@ -273,9 +281,11 @@ final class IslandController {
         let inside = hotRect().contains(location)
         let overCircles = !inside && (circleRect()?.contains(location) ?? false)
         let buttonDown = NSEvent.pressedMouseButtons & 1 != 0
+        if !buttonDown { pressHeld = false }
         // Only capture clicks while the pointer is over the island or a circle;
         // everywhere else clicks fall through to whatever is underneath.
-        panel.ignoresMouseEvents = !(inside || overCircles)
+        // A held slider keeps them too, but a file dragged out of the shelf has to reach what's below.
+        panel.ignoresMouseEvents = !(inside || overCircles || (pressHeld && !state.internalDrag))
         trackDrag(inside: inside, buttonDown: buttonDown)
 
         // A notification stays put while the pointer is on it, so it can be clicked.
@@ -298,6 +308,7 @@ final class IslandController {
         } else if state.expanded, collapseWork == nil, !pinned,
                   (peekUntil ?? .distantPast) < Date(),
                   !(state.internalDrag && buttonDown),   // dragging a file out of the shelf
+                  !pressHeld,   // slipped off the island while dragging a slider
                   !panel.isKeyWindow {   // stay open while typing a note
             let work = DispatchWorkItem { [weak self] in
                 self?.collapseWork = nil
@@ -455,7 +466,7 @@ final class IslandController {
             guard let self else { return }
             self.peekUntil = nil
             self.peekWork = nil
-            if !self.pinned, !self.panel.isKeyWindow,
+            if !self.pinned, !self.pressHeld, !self.panel.isKeyWindow,
                !self.hotRect().contains(NSEvent.mouseLocation) { self.setExpanded(false) }
         }
         peekWork = work
