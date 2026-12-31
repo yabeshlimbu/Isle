@@ -37,6 +37,7 @@ Small, quiet signals around the notch. They're all off until you turn them on: c
 - macOS 14 or later
 - A Mac with a notch works best; on other Macs the island sits at the top of the screen.
 - An Apple Silicon Mac (M1 or later) for the download. On an Intel Mac you'd have to [build it yourself](#build-it-yourself), which isn't tested, and temperatures won't show.
+- On macOS 15.4 or later, showing what's playing in Safari, YouTube and other apps needs Apple's free Command Line Tools: run `xcode-select --install` in Terminal, then reopen Isle. Music and Spotify work without them.
 
 ## Install
 

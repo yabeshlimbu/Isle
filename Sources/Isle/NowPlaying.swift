@@ -27,6 +27,9 @@ final class NowPlaying: ObservableObject {
     @Published private(set) var track: Track?
     @Published private(set) var artwork: NSImage?
     @Published private(set) var permissionDenied = false
+    /// Only Music and Spotify can be seen: the helper needs Apple's developer tools, and since
+    /// macOS 15.4 MediaRemote no longer answers Isle itself.
+    @Published private(set) var needsDeveloperTools = false
 
     private static let appleScriptPlayers = ["com.spotify.client", "com.apple.Music"]
 
@@ -175,7 +178,11 @@ final class NowPlaying: ObservableObject {
 
     private func startAgent() {
         guard !agentDisabled, agent == nil else { return }
-        guard swiftAvailable() else { agentDisabled = true; return }
+        guard swiftAvailable() else {
+            agentDisabled = true
+            if #available(macOS 15.4, *) { needsDeveloperTools = true }
+            return
+        }
 
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/usr/bin/swift")

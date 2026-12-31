@@ -499,6 +499,12 @@ struct MusicPanel: View {
                 Text("Nothing playing right now")
                     .font(.system(size: 11))
                     .multilineTextAlignment(.center)
+                if music.needsDeveloperTools {
+                    Text("To see Safari, YouTube and other apps, install Apple's Command Line Tools, then reopen Isle")
+                        .font(.system(size: 10))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .foregroundStyle(.secondary)
         }
